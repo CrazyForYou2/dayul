@@ -59,11 +59,26 @@ const QUIZ = [
 ];
 /* ───────────────────────────────────────────────────────── */
 
+/* 한국어, 영어 바꾸기 */
+const EN = window.DAYUL_EN;
+const KO_UI = { more: '자세히 보기', close: '닫기', next: '다음 제품, ', details: ' 자세히 보기', rows: ['질감', '사용법', '담은 원료', '쓰는 때', '용량'],
+  count: ['세 질문 중 첫 번째', '세 질문 중 두 번째', '세 질문 중 세 번째'], back: '이전 질문으로', result: '고르신 취향에 가까운 제품은', again: '다시 고르기', withIng: '이 원료를 담은 제품',
+  copied: '복사했습니다', copy: '메일 주소 복사', menuOpen: '메뉴 열기', menuClose: '메뉴 닫기', home: '다율 처음으로', nav: '주요 메뉴', ingTabs: '원료 선택', timeGroup: '시간대 선택',
+  heroAlt: $('.hero-media img').alt, storyAlt: $('.story-pic img').alt, amAlt: $('.routine-pic .am').alt, pmAlt: $('.routine-pic .pm').alt, mail: $('[data-mail]').href };
+const KO = { title: document.title, desc: $('meta[name=description]').content, text: Object.fromEntries($$('[data-i]').map(e => [e.dataset.i, e.innerHTML])) };
+let lang = 'ko';
+const en = () => lang === 'en' && !!EN;
+const ui = () => en() ? EN.ui : KO_UI;
+const P = k => en() ? { ...PRODUCTS[k], ...EN.products[k] } : PRODUCTS[k];
+const I = i => en() ? { ...INGREDIENTS[i], ...EN.ingredients[i] } : INGREDIENTS[i];
+const RT = t => (en() ? EN.routine : ROUTINE)[t];
+const Q = i => en() ? { q: EN.quiz[i].q, o: QUIZ[i].o.map((o, n) => [EN.quiz[i].o[n], o[1]]) } : QUIZ[i];
+
 /* 상단 메뉴 */
 const top = $('.top'), burger = $('.burger');
 const onScroll = () => top.classList.toggle('solid', scrollY > 40);
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
-const menu = o => { top.classList.toggle('open', o); document.body.classList.toggle('lock', o); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? '메뉴 닫기' : '메뉴 열기'); };
+const menu = o => { top.classList.toggle('open', o); document.body.classList.toggle('lock', o); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? ui().menuClose : ui().menuOpen); };
 burger.onclick = () => menu(!top.classList.contains('open'));
 $$('#nav a').forEach(a => a.onclick = () => menu(false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && top.classList.contains('open')) { menu(false); burger.focus(); } });
@@ -90,16 +105,17 @@ matchMedia('(min-width: 1001px)').addEventListener('change', () => menu(false));
 })();
 
 /* 제품 진열 */
-$('#shelf').innerHTML = ORDER.map(k => { const p = PRODUCTS[k]; return `<button type="button" class="item" data-open="${k}" aria-haspopup="dialog"><span class="pic"><img src="${p.img}" alt="${p.alt}" loading="lazy"></span><span class="cap"><strong>${p.name}</strong><span class="vol">${p.vol}</span><span class="one">${p.one}</span><span class="more">자세히 보기</span></span></button>`; }).join('');
+const shelf = () => $('#shelf').innerHTML = ORDER.map(k => { const p = P(k); return `<button type="button" class="item" data-open="${k}" aria-haspopup="dialog"><span class="pic"><img src="${p.img}" alt="${p.alt}" loading="lazy"></span><span class="cap"><strong>${p.name}</strong><span class="vol">${p.vol}</span><span class="one">${p.one}</span><span class="more">${ui().more}</span></span></button>`; }).join('');
+shelf();
 
 /* 자세히 보기 창 */
-const dlg = $('#detail');
+const dlg = $('#detail'); let shown = null;
 function fill(k) {
-  const p = PRODUCTS[k], next = ORDER[(ORDER.indexOf(k) + 1) % ORDER.length];
+  shown = k; const p = P(k), next = ORDER[(ORDER.indexOf(k) + 1) % ORDER.length];
   const im = $('.d-pic img', dlg); im.src = p.img; im.alt = p.alt;
   $('#d-name').textContent = p.name; $('.d-lead').textContent = p.lead;
-  $('dl', dlg).innerHTML = [['질감', p.tex], ['사용법', p.use], ['담은 원료', p.ing], ['쓰는 때', p.time], ['용량', p.vol]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  const b = $('.d-next'); b.textContent = `다음 제품, ${PRODUCTS[next].name}`; b.onclick = () => { fill(next); dlg.scrollTop = 0; $('.d-copy').scrollTop = 0; };
+  $('dl', dlg).innerHTML = [p.tex, p.use, p.ing, p.time, p.vol].map((b, n) => [ui().rows[n], b]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const b = $('.d-next'); b.textContent = ui().next + P(next).name; b.onclick = () => { fill(next); dlg.scrollTop = 0; $('.d-copy').scrollTop = 0; };
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { fill(b.dataset.open); dlg.showModal(); document.body.style.overflow = 'hidden'; } });
 $('.close').onclick = () => dlg.close();
@@ -112,11 +128,11 @@ const arrow = '<svg width="22" height="12" viewBox="0 0 22 12" fill="none" strok
 function ask(focus) {
   const i = picks.length;
   if (i < QUIZ.length) {
-    quiz.innerHTML = `<div class="q-in"><p class="q-count" style="--p:${(i + 1) / 3 * 100}%">세 질문 중 ${['첫', '두', '세'][i]} 번째</p><h3 tabindex="-1">${QUIZ[i].q}</h3>${QUIZ[i].o.map((o, n) => `<button type="button" class="opt" data-n="${n}">${o[0]}${arrow}</button>`).join('')}${i ? '<button type="button" class="link q-back">이전 질문으로</button>' : ''}</div>`;
+    quiz.innerHTML = `<div class="q-in"><p class="q-count" style="--p:${(i + 1) / 3 * 100}%">${ui().count[i]}</p><h3 tabindex="-1">${Q(i).q}</h3>${Q(i).o.map((o, n) => `<button type="button" class="opt" data-n="${n}">${o[0]}${arrow}</button>`).join('')}${i ? '<button type="button" class="link q-back">' + ui().back + '</button>' : ''}</div>`;
   } else {
     const s = {}; picks.forEach((n, q) => Object.entries(QUIZ[q].o[n][1]).forEach(([k, v]) => s[k] = (s[k] || 0) + v));
-    const k = Object.keys(s).sort((a, b) => s[b] - s[a])[0], p = PRODUCTS[k];
-    quiz.innerHTML = `<div class="result q-in"><img src="${p.img}" alt="${p.alt}"><div><p>고르신 취향에 가까운 제품은</p><h3 tabindex="-1">${p.name}</h3><p>${p.lead}</p><div class="act"><button type="button" class="btn light" data-open="${k}">자세히 보기</button><button type="button" class="link q-re">다시 고르기</button></div></div></div>`;
+    const k = Object.keys(s).sort((a, b) => s[b] - s[a])[0], p = P(k);
+    quiz.innerHTML = `<div class="result q-in"><img src="${p.img}" alt="${p.alt}"><div><p>${ui().result}</p><h3 tabindex="-1">${p.name}</h3><p>${p.lead}</p><div class="act"><button type="button" class="btn light" data-open="${k}">${ui().more}</button><button type="button" class="link q-re">${ui().again}</button></div></div></div>`;
   }
   if (focus) $('h3', quiz).focus({ preventScroll: true });
 }
@@ -130,10 +146,12 @@ ask();
 
 /* 원료 */
 const ing = $('.ing'), flood = $('.ing-flood'), tabs = $('.ing-tabs'), pics = $('.ing-pic'), panel = $('#ing-panel'); let cur = -1, ft;
-tabs.innerHTML = INGREDIENTS.map((x, i) => `<button type="button" role="tab" id="ing-${i}" aria-controls="ing-panel">${x.name}</button>`).join('');
+const ingBase = () => { tabs.innerHTML = INGREDIENTS.map((_, i) => I(i)).map((x, i) => `<button type="button" role="tab" id="ing-${i}" aria-controls="ing-panel">${x.name}</button>`).join('');
+};
 pics.innerHTML = INGREDIENTS.map(x => `<img src="${x.img}" alt="${x.alt}" loading="lazy">`).join('');
+ingBase();
 function show(i, first) {
-  if (i === cur) return; const x = INGREDIENTS[i], im = $$('img', pics);
+  if (i === cur) return; const x = I(i), im = $$('img', pics);
   clearTimeout(ft);
   if (!first && cur >= 0) { ing.style.setProperty('--bg', INGREDIENTS[cur].bg);
     flood.classList.remove('go'); flood.style.background = x.bg; void flood.offsetWidth; flood.classList.add('go');
@@ -143,7 +161,7 @@ function show(i, first) {
   im.forEach((m, n) => { m.classList.toggle('was', n === cur); m.classList.remove('on'); m.setAttribute('aria-hidden', n !== i); }); void pics.offsetWidth; im[i].classList.add('on');
   $$('button', tabs).forEach((b, n) => { b.setAttribute('aria-selected', n === i); b.tabIndex = n === i ? 0 : -1; });
   panel.setAttribute('aria-labelledby', 'ing-' + i);
-  panel.innerHTML = `<p class="q-in">${x.t}</p><p class="q-in">${x.d}</p><p class="in">이 원료를 담은 제품<button type="button" data-open="${x.p}">${PRODUCTS[x.p].name}</button></p>`;
+  panel.innerHTML = `<p class="q-in">${x.t}</p><p class="q-in">${x.d}</p><p class="in">${ui().withIng}<button type="button" data-open="${x.p}">${P(x.p).name}</button></p>`;
   cur = i;
 }
 tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show($$('button', tabs).indexOf(b)); });
@@ -154,15 +172,30 @@ show(0, true);
 const rt = $('#routine');
 function time(t) {
   rt.dataset.time = t; $$('.switch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
-  $('.routine-note').textContent = ROUTINE[t].note;
+  $('.routine-note').textContent = RT(t).note;
   $('.routine-pic .am').setAttribute('aria-hidden', t !== 'am'); $('.routine-pic .pm').setAttribute('aria-hidden', t !== 'pm');
-  $('#steps').innerHTML = ROUTINE[t].steps.map(([k, d, a], i) => `<li style="--i:${i}"><button type="button" class="th" data-open="${k}" aria-label="${PRODUCTS[k].name} 자세히 보기"><img src="${PRODUCTS[k].img}" alt=""></button><div><h3>${PRODUCTS[k].name}</h3><p>${d}</p><small>${a}</small></div></li>`).join('');
+  $('#steps').innerHTML = RT(t).steps.map(([k, d, a], i) => `<li style="--i:${i}"><button type="button" class="th" data-open="${k}" aria-label="${P(k).name}${ui().details}"><img src="${PRODUCTS[k].img}" alt=""></button><div><h3>${P(k).name}</h3><p>${d}</p><small>${a}</small></div></li>`).join('');
 }
 $('.switch').onclick = e => { const b = e.target.closest('button'); if (b) time(b.dataset.t); };
 time('am');
 
 /* 메일 주소 복사 */
-$('.copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '복사했습니다'; } catch { b.textContent = b.dataset.copy; } setTimeout(() => b.textContent = '메일 주소 복사', 2600); };
+$('.copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = ui().copied; } catch { b.textContent = b.dataset.copy; } setTimeout(() => b.textContent = ui().copy, 2600); };
+
+/* 언어 적용 */
+function setLang(l, save) {
+  lang = l === 'en' && EN ? 'en' : 'ko'; const t = en() ? EN : KO, u = ui();
+  document.documentElement.lang = lang; document.title = t.title; $('meta[name=description]').content = t.desc;
+  $$('[data-i]').forEach(e => { e.innerHTML = t.text[e.dataset.i] ?? KO.text[e.dataset.i]; });
+  $('.hero-media img').alt = u.heroAlt; $('.story-pic img').alt = u.storyAlt; $('.routine-pic .am').alt = u.amAlt; $('.routine-pic .pm').alt = u.pmAlt;
+  $('.logo').setAttribute('aria-label', u.home); $('#nav').setAttribute('aria-label', u.nav); tabs.setAttribute('aria-label', u.ingTabs); $('.switch').setAttribute('aria-label', u.timeGroup);
+  $('.close').setAttribute('aria-label', u.close); burger.setAttribute('aria-label', top.classList.contains('open') ? u.menuClose : u.menuOpen); $('[data-mail]').href = u.mail;
+  $$('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  shelf(); ask(); const c = cur; ingBase(); $$('img', pics).forEach((m, i) => m.alt = I(i).alt); cur = -1; show(c, true); time(rt.dataset.time); if (dlg.open && shown) fill(shown);
+  if (save) try { localStorage.setItem('dayul-lang', lang); } catch {}
+}
+$('.lang').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.lang !== lang) setLang(b.dataset.lang, true); };
+{ let l = new URLSearchParams(location.search).get('lang'); if (!l) try { l = localStorage.getItem('dayul-lang'); } catch {} if (l === 'en') setLang('en'); }
 
 /* 스크롤하면 나타나기 */
 if ('IntersectionObserver' in window && !calm) {

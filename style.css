@@ -46,6 +46,19 @@ nav{display:flex;gap:clamp(20px,2.6vw,42px);font-size:15px;color:var(--green)}
 nav a{padding:10px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 7px)/0 1px no-repeat;transition:background-size .4s var(--ease)}
 nav a:hover{background-size:100% 1px}
 .burger{display:none}
+nav{margin-left:auto}
+.lang{display:flex;margin-left:clamp(18px,2.4vw,38px);color:var(--green);z-index:2}
+.lang button{min-width:36px;height:44px;font-size:14px;opacity:.62;background:linear-gradient(currentColor,currentColor) 50% calc(100% - 8px)/0 1px no-repeat;transition:opacity .3s,background-size .4s var(--ease)}
+.lang button:hover{opacity:1}
+.lang button[aria-pressed=true]{opacity:1;font-weight:500;background-size:18px 1px}
+/* 영어 화면: 긴 낱말에 맞춘 크기 */
+html[lang=en] h1{font-size:clamp(38px,4.7vw,78px);letter-spacing:-.035em}
+html[lang=en] :is(h2,h3){letter-spacing:-.025em}
+html[lang=en] h2{font-size:clamp(29px,3.45vw,50px)}
+html[lang=en] .ing h2,html[lang=en] .order h2{font-size:clamp(21px,1.8vw,27px)}
+html[lang=en] .ing-tabs button{white-space:nowrap;font-size:clamp(38px,4.7vw,74px);letter-spacing:-.035em}
+html[lang=en] .item strong{white-space:normal}
+html[lang=en] .contact h2{font-size:clamp(34px,5.4vw,82px);letter-spacing:-.035em}
 
 /* 첫 화면 */
 .hero{position:relative;height:100vh;height:100svh;min-height:600px;overflow:hidden;background:#D9E3D0}
@@ -223,6 +236,7 @@ dialog::backdrop{background:rgba(14,32,25,.62)}
 }
 @media(max-width:1000px){
   .top{height:64px}
+  .lang{margin-left:auto;margin-right:10px}
   .burger{display:grid;gap:8px;width:48px;height:48px;place-content:center;margin-right:-12px;z-index:2;color:var(--green)}
   .burger i{width:24px;height:1.5px;background:currentColor;transition:transform .4s var(--ease)}
   .open .burger i:first-child{transform:translateY(4.75px) rotate(45deg)}
@@ -252,6 +266,8 @@ dialog::backdrop{background:rgba(14,32,25,.62)}
   .ing-tabs button[aria-selected=true]{transform:none;border-color:currentColor}
   .ing-pic{order:2;min-height:0;aspect-ratio:4/5;margin-inline:calc(var(--pad)*-1)}
   .ing-text{order:3;padding:32px 0 76px;min-height:19em}
+  html[lang=en] h1{font-size:clamp(34px,10vw,60px)}
+  html[lang=en] .ing-tabs button{font-size:clamp(15px,4.7vw,26px);letter-spacing:-.02em}
   .routine-in{grid-template-columns:1fr}
   .routine-pic{max-width:none;margin-right:64px;margin-left:calc(var(--pad)*-1)}
   .switch{display:flex}.switch button{flex:1}
