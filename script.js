@@ -236,4 +236,20 @@ if ('IntersectionObserver' in window && !calm) {
   new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(draw); } }).observe(cv);
   raf = requestAnimationFrame(draw);
 })();
+
+/* ───────── 방문자 수: 페이지를 열 때마다 1씩 더합니다(같은 사람도 포함). 날짜는 한국 시간 기준 ─────────
+   숫자는 외부 무료 카운터 Abacus에 저장되고, 연결되지 않으면 칸을 숨깁니다. */
+(async () => {
+  const box = $('#visits'), day = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  if (!box || !location.hostname.endsWith('github.io')) return;
+  const hit = async (key, cell) => {
+    const r = await fetch('https://abacus.jasoncameron.dev/hit/dayul-portfolio-crazyforyou2/' + key, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(9000) });
+    if (!r.ok) throw 0;
+    const v = (await r.json()).value; if (!Number.isSafeInteger(v)) throw 0;
+    $(`[data-c=${cell}]`, box).textContent = v.toLocaleString('ko-KR');
+  };
+  const out = await Promise.allSettled([hit('day-' + day, 'today'), hit('total', 'total')]);
+  [...box.children].forEach((d, i) => { d.hidden = out[i].status === 'rejected'; });
+  box.hidden = out.every(o => o.status === 'rejected');
+})();
 })();

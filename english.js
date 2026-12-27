@@ -22,6 +22,7 @@ window.DAYUL_EN = {
     foot_tag: 'Gentle moisture, close to nature',
     od_h: 'Commission a website', od_p: 'DAYUL is a fictional skincare brand made for a portfolio. The products, ingredients and stockist information are all examples. If you would like a website like this one, please get in touch.',
     od_1: 'Contact', od_2: 'Phone', od_3: 'Email', od_name: 'Kim Taeyun', od_btn: 'Chat 1:1 on KakaoTalk',
+    v_today: 'Visitors today', v_total: 'Total visitors',
     notice: 'A fictional brand made for practice', notice2: 'All photographs are AI-generated images.'
   },
   ui: {
